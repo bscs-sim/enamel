@@ -1,5 +1,5 @@
 // main.js — entry point: app state and wiring.
-//   state: H⁺ count + other-ions multiplier (→ per-species targets), pause, theme, Field / Charge toggles, quality tier
+//   state: H⁺ count + other-ions multiplier (→ per-species targets), pause, theme, Field / Charge / Water / Water–ion toggles, quality tier
 //   toolbar (ui/toolbar.js) · side panel (ui/sidePanel.js) · canvas + sim loop (enamel/view.js)
 import { H_DEFAULT, OTHER_DEFAULT, DEFAULT_TARGETS, otherTargets } from './enamel/species.js'
 import { createEnamelView } from './enamel/view.js'
@@ -9,7 +9,7 @@ import { buildToolbar } from './ui/toolbar.js'
 import { knobs } from './enamel/knobs.js'
 import { buildSidePanel } from './ui/sidePanel.js'
 
-const state = { h: H_DEFAULT, other: OTHER_DEFAULT, targets: { ...DEFAULT_TARGETS }, paused: false, dark: true, showField: true, showCharge: false }
+const state = { h: H_DEFAULT, other: OTHER_DEFAULT, targets: { ...DEFAULT_TARGETS }, paused: false, dark: true, showField: true, showCharge: false, showWater: false, showHydration: false }
 
 const quality = createAdaptiveQuality(q => { setMaxDpr(qualityCaps(q).maxDpr); toolbar.setQuality(q) })
 setMaxDpr(qualityCaps(quality.quality).maxDpr)
@@ -36,8 +36,8 @@ const toolbar = buildToolbar(document.getElementById('toolbar'), {
   onTheme: () => { state.dark = !state.dark; applyTheme() },
   onField: () => { state.showField = !state.showField; toolbar.setToggles(state) },
   onCharge: () => { state.showCharge = !state.showCharge; toolbar.setToggles(state) },
-  onWater: on => { knobs.showWater = on },
-  onHydration: on => { knobs.showHydration = on },
+  onWater: () => { knobs.showWater = state.showWater = !state.showWater; toolbar.setToggles(state) },
+  onHydration: () => { knobs.showHydration = state.showHydration = !state.showHydration; toolbar.setToggles(state) },
 })
 
 function showStatus() {

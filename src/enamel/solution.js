@@ -13,7 +13,7 @@
 //      changing any ion's direction, so paths stay straight between interactions.
 //   4b. solution acid — an H⁺ touching a free OH⁻ neutralizes it (H⁺ + OH⁻ → H₂O: both vanish; a fading
 //      water molecule is drawn there, S.flashes, or a real one appears with the water prototype on).
-//      An H⁺ touching a free PO₄³⁻ protonates it to HPO₄²⁻ (p.prot, charge −2; drawn with a yellow H).
+//      An H⁺ touching a free PO₄³⁻ protonates it to HPO₄²⁻ (p.prot, charge −2; drawn with a white H).
 //      Both at chance knobs.protonate per step of contact. HPO₄²⁻ gives the H⁺ back to the solution at
 //      deprotRate() per step (knobs.hBond), so H⁺ ⇌ HPO₄²⁻ is an equilibrium: more H⁺ ties up more of the phosphate.
 //      HPO₄²⁻ can't fill a phosphate site, so acid starves growth as well as dissolving the surface.
@@ -31,7 +31,7 @@
 //        with it (chance knobs.acid, once per visit); the H⁺ leaves the solution.
 //        OH⁻ + H⁺ → H₂O: neutral water isn't held by the calcium, so the site empties at once (a fading
 //        water molecule, or a real one with the water prototype on).
-//        PO₄³⁻ + H⁺ → HPO₄²⁻: the phosphate stays in the surface, protonated (site.prot; a yellow H on
+//        PO₄³⁻ + H⁺ → HPO₄²⁻: the phosphate stays in the surface, protonated (site.prot; a white H on
 //        the side the H⁺ came from), holding its calcium weakly: it detaches knobs.protBoost × as often,
 //        and leaves as an ion still carrying its H (p.prot), which can't fill a phosphate site until it
 //        gives the H⁺ back (deprotRate() per step, knobs.hBond). Protonation is reversible on the surface too: a

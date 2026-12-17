@@ -1,14 +1,15 @@
 // toolbar.js — the steel control panel across the top.
-//   · Visuals: Field (interaction lenses) and Charge (halos) toggles
+//   · Visuals: Field (interaction lenses), Charge (halos), Water (show the implicit water) and Water–ion
+//     (hydration lenses; only with Water on) toggles
 //   · ion sliders: H⁺ (a count) and "other ions" (Ca²⁺, PO₄³⁻, OH⁻ together, as a multiplier of
 //     their base amounts). Changes arrive from the reservoir at the right edge and spread through
 //     the solution.
-//   · dissolution sliders: detach rate, temperature (ion speed), H–phosphate bond strength (write knobs.js directly)
+//   · "Development tuning" sliders: detach rate, temperature (ion speed), H–phosphate bond strength (write knobs.js directly)
 //   · Pause / GO, Reset
 //   · top-right: quality menu and day / night
 //
-//   const tb = buildToolbar(headerEl, { h, other, onH(v), onOther(m), onPause(), onReset(), onQuality(q), onTheme(), onField(), onCharge(), onWater(bool), onHydration(bool) })
-//   tb.setPaused(bool) · tb.setQuality(q) · tb.setDark(bool) · tb.setToggles({ showField, showCharge })
+//   const tb = buildToolbar(headerEl, { h, other, onH(v), onOther(m), onPause(), onReset(), onQuality(q), onTheme(), onField(), onCharge(), onWater(), onHydration() })
+//   tb.setPaused(bool) · tb.setQuality(q) · tb.setDark(bool) · tb.setToggles({ showField, showCharge, showWater, showHydration })
 import { h } from './dom.js'
 import { SPECIES, H_MAX, OTHER_MAX } from '../enamel/species.js'
 import { knobs, deprotRate } from '../enamel/knobs.js'
@@ -60,13 +61,10 @@ export function buildToolbar(header, { h: hCount, other, onH, onOther, onPause, 
   const chargeBtn = h('button', { className: 'action-btn replay-btn visual-btn', onclick: onCharge,
     title: 'Charge halos: blue for positive (Ca²⁺, H⁺), orange for negative (PO₄³⁻, OH⁻)' }, 'Charge')
 
-  const hydBox = h('input', { type: 'checkbox', disabled: true, onchange: e => onHydration(e.target.checked) })
-  const waterBox = h('input', { type: 'checkbox', onchange: e => { onWater(e.target.checked); hydBox.disabled = !e.target.checked } })
-  const waterCheck = h('div', { className: 'water-checks' },
-    h('label', { className: 'water-check',
-      title: 'Show the water the model treats invisibly. Drawing only: the chemistry is the same with it on or off.' }, waterBox, 'Show water'),
-    h('label', { className: 'water-check',
-      title: 'Draw each water molecule\'s interaction with the ion it surrounds (hydration), as a field lens: warmer = stronger (closer, higher charge).' }, hydBox, 'Water–ion'))
+  const waterBtn = h('button', { className: 'action-btn replay-btn visual-btn', onclick: onWater,
+    title: 'Show the water the model treats invisibly. Drawing only: the chemistry is the same with it on or off.' }, 'Water')
+  const hydBtn = h('button', { className: 'action-btn replay-btn visual-btn', onclick: onHydration, disabled: true,
+    title: 'Draw each water molecule\'s interaction with the ion it surrounds (hydration), as a field lens: warmer = stronger (closer, higher charge). Needs Water on.' }, 'Water–ion')
 
   const pause = h('button', { className: 'time-btn running', style: { width: '64px', padding: '4px 0', fontSize: '13px' }, onclick: onPause })
   const reset = h('button', { className: 'action-btn reset-btn', style: { padding: '4px 12px', fontSize: '11px' },
@@ -77,9 +75,9 @@ export function buildToolbar(header, { h: hCount, other, onH, onOther, onPause, 
     h('div', { className: 'corner-controls' }, quality, h('div', { className: 'theme-row' }, moon, toggle)),
     h('div', { className: 'toolbar-row' },
       h('span', { className: 'tab-btn active', style: { cursor: 'default', flexShrink: 0 } }, 'Enamel'),
-      h('div', { className: 'visuals' }, h('span', { className: 'group-label' }, 'Visuals'), h('div', { className: 'visual-grid' }, fieldBtn, chargeBtn), waterCheck),
+      h('div', { className: 'visuals' }, h('span', { className: 'group-label' }, 'Visuals'), h('div', { className: 'visual-grid' }, fieldBtn, chargeBtn, waterBtn, hydBtn)),
       h('div', { className: 'ion-sliders' }, h('span', { className: 'group-label' }, 'Ions in solution'), h('div', { className: 'ion-grid one-col' }, ionSliders)),
-      h('div', { className: 'ion-sliders' }, h('span', { className: 'group-label' }, 'Dissolution'), h('div', { className: 'ion-grid one-col' }, dissolveSliders)),
+      h('div', { className: 'ion-sliders' }, h('span', { className: 'group-label' }, 'Development tuning'), h('div', { className: 'ion-grid one-col' }, dissolveSliders)),
       h('div', { className: 'toolbar-divider' }),
       pause, reset)))
 
@@ -91,6 +89,10 @@ export function buildToolbar(header, { h: hCount, other, onH, onOther, onPause, 
     },
     setQuality(q) { quality.value = q },
     setDark(d) { moon.textContent = d ? '☽' : '☀'; toggle.classList.toggle('light', !d) },
-    setToggles({ showField, showCharge }) { fieldBtn.classList.toggle('active', showField); chargeBtn.classList.toggle('active', showCharge) },
+    setToggles({ showField, showCharge, showWater, showHydration }) {
+      fieldBtn.classList.toggle('active', showField); chargeBtn.classList.toggle('active', showCharge)
+      waterBtn.classList.toggle('active', showWater); hydBtn.classList.toggle('active', showWater && showHydration)
+      hydBtn.disabled = !showWater
+    },
   }
 }

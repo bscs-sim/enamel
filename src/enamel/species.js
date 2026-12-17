@@ -8,7 +8,7 @@
 //           H⁺ is heavier here than in reality (1) so it doesn't streak across the box.
 // Colours follow the glass sim's flat palette (O red, Ca blue, Na→Ca(I) green) + purple phosphate.
 export const SPECIES = {
-  H:   { key: 'H',   label: 'H⁺',    name: 'Hydrogen ion', charge: +1, r: 3.0, mass: 6,  color: '#ffe14a' },
+  H:   { key: 'H',   label: 'H⁺',    name: 'Hydrogen ion', charge: +1, r: 3.0, mass: 6,  color: '#f2f2f2' },
   OH:  { key: 'OH',  label: 'OH⁻',   name: 'Hydroxide',    charge: -1, r: 5.0, mass: 17, color: '#cc3a3a' },
   Ca:  { key: 'Ca',  label: 'Ca²⁺',  name: 'Calcium',      charge: +2, r: 4.6, mass: 40, color: '#4a96be' },
   PO4: { key: 'PO4', label: 'PO₄³⁻', name: 'Phosphate',    charge: -3, r: 6.5, mass: 95, color: '#9b6dd6' },

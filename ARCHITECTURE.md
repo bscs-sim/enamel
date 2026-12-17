@@ -23,7 +23,7 @@ speed test and quality tiers) and the steel toolbar styles in `styles.css`.
 | 2. Ions moving in the solution, reservoir, sliders | done |
 | 3. Growth: ions attach to empty surface sites | done |
 | 4. Dissolution: H⁺ removes surface ions; tune the tipping point | done |
-| 5. Controls, readouts, graph | — |
+| 5. Controls, readouts, graph | rates readout done; graph — |
 | 6. Polish: presets, charge view, replay, water | — |
 
 ## Folders
@@ -45,7 +45,8 @@ src/
                         surface acid, bond hold, protonated detach ×, solution acid per contact (dev
                         panel); deprotRate() turns H bond strength into a per-step break chance; water prototype, ion speed, ion–ion and ion–crystal attraction,
                         growth capture distance, stick chance, surface hop (dev panel)
-    view.js             owns the sim and runs the frame loop (step → draw → counts); reset()
+    view.js             owns the sim and runs the frame loop (step → rate sample → draw → counts + rates); reset()
+    rates.js            forward / reverse reaction rates: one-second bins, moving average, seeded buffer
     hapLattice.js       the crystal: honeycomb cells, their sites, Ca–anion bonds, the wall surface;
                         growth rules (isOpen, fillSite, growing cells); dissolution (isExposed,
                         emptySite, bedrock)
@@ -57,9 +58,10 @@ src/
 
   ui/                   DOM built once at start-up; main.js calls the returned setters to update it
     dom.js              h(tag, props, …children): tiny element builder
-    toolbar.js          Visuals (Field, Charge, Show water, Water–ion), ion sliders (H⁺, other ions), dissolution sliders
+    toolbar.js          Visuals (Field, Charge, Water, Water–ion toggles), ion sliders (H⁺, other ions), "Development tuning" sliders
                         (detach, temperature, H bond strength → knobs.js), Pause / GO, Reset, quality, day / night
-    sidePanel.js        legend + live counts (crystal sites, solution ions), hidden dev panel
+    sidePanel.js        reaction rates (forward, reverse, net), legend + live counts (crystal sites, solution
+                        ions), hidden dev panel
 
   shared/
     display.js          device-pixel-ratio cap (effectiveDpr)
@@ -211,7 +213,7 @@ H⁺ also reacts away from the crystal, at chance `knobs.protonate` (0.2) per st
 - **H⁺ + OH⁻ → H₂O.** Both vanish. A fading water molecule is drawn where they met
   (`S.flashes`, 30 steps); with the water prototype on, a real water molecule appears instead.
   The reservoir keeps OH⁻ at its slider, as a buffer would.
-- **H⁺ + PO₄³⁻ ⇌ HPO₄²⁻.** The phosphate takes the H (`p.prot`, charge −2, drawn with the yellow
+- **H⁺ + PO₄³⁻ ⇌ HPO₄²⁻.** The phosphate takes the H (`p.prot`, charge −2, drawn with the white
   dot) and can't fill a phosphate site. It gives the H⁺ back to the solution at `deprotRate()`
   (0.01) per step, so this is an equilibrium. Total phosphate stays at the slider; H⁺ only shifts
   how much of it is usable. The side panel counts HPO₄²⁻ separately.
@@ -290,6 +292,25 @@ Then, once per step:
 
 `S.links` collects this step's attracting pairs and their energy, for the field drawing.
 
+### Reaction rates (`rates.js`, side panel)
+
+After every step `view.js` calls `meter.sample(S)`. The **forward** rate counts ions joining the crystal
+(`S.attached`). The **reverse** rate counts sites leaving it (`S.dissolved`): spontaneous detach plus
+acid (OH⁻ → water). Both are in ions/min, and **net** = forward − reverse. Counts go into one-second
+bins of sim time, so pausing doesn't dilute them. The readout is the mean of the last
+`knobs.rateWindow` complete bins (15 s by default, set in the dev panel, up to 59 s), rounded to integers.
+
+**Seeded buffer.** All 60 bins start filled with `RATE_SEED` (240 / 240 ions/min). That is the
+steady state at the default sliders, measured headless over 60–120 s from a fresh start with 6 seeds
+(forward 244, reverse 241). So the readout opens at a typical value instead of 0 or noise, and hands
+over to measured values over the first window. A fresh crystal really is slower at first: about
+150 / 140 for the first 10 s while surface sites open up, then about 225 / 215 for 10–60 s. Expect
+the readout to dip and recover after a load or Reset. Reset makes a new, re-seeded meter. Console:
+`window._rates.rates()`.
+
+Noise: about 60 events per 15 s window gives ±13% on each rate. Net is the difference of two noisy
+numbers, so it wanders ±40 even at balance; trust its sign only when it stays there.
+
 ## Drawing (`drawEnamel.js`, from glass)
 
 - **Atoms:** flat discs with a thin rim. Phosphate is a flat tetrahedron: a triangle plus the
@@ -313,7 +334,7 @@ Then, once per step:
 ## Choices made so far (easy to change)
 
 - **Colours.** Glass's palette: OH red, Ca blue (solution Ca²⁺ = Ca(II)), Ca(I) green, phosphate
-  purple, H⁺ pale yellow.
+  purple, H⁺ off-white (like the H in water). OH⁻ (free and in the crystal) is the red O with a small H on its upper-right (drawing only).
 - **H⁺ mass.** H⁺ has mass 6 (not 1), so equal-energy ions don't send it streaking across the box.
 - **Water** is implicit (screening, and Detach as dissolution into water). Show water draws it
   without changing anything; an explicit-water prototype is in the dev panel (see Water below).
@@ -341,7 +362,7 @@ The model treats water **implicitly**. Its effects are always on:
   why ions come off the crystal even with no other ions around.
 - **H₂O as a product:** H⁺ + OH⁻ → H₂O.
 
-**Show water** (toolbar checkbox, `knobs.showWater`) draws that water. `S.vwater` is a visual layer
+**Water** (toolbar toggle, `knobs.showWater`) draws that water. `S.vwater` is a visual layer
 of about 600 molecules (24% of the free area) that never affects an ion; the chemistry is the same
 with it on or off.
 - **Motion:** they jiggle like a liquid (damped random kicks, scaled with temperature).
@@ -354,7 +375,7 @@ with it on or off.
   much closer. About 27 molecules sit on the face at any moment, a bit over half a full layer. When
   a surface ion detaches, the water on it hands over to the free ion, so it leaves in its shell.
 - **Look and cost:** red O with two white H, drawn faintly under the ions. About 0.5 ms per step.
-- **Water–ion** (second checkbox, `knobs.showHydration`, enabled with Show water): each molecule
+- **Water–ion** (toolbar toggle, `knobs.showHydration`, enabled with Water on): each molecule
   shelling a free ion or a surface ion gets a field lens to it, coloured like every lens by interaction energy: rising
   as it gets closer and with the ion's charge (|q|/3). So PO₄³⁻ shells run pink, Ca²⁺ violet, and
   H⁺ cool. These lenses draw whether or not Field is on. About half the molecules are shelling an

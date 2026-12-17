@@ -1,8 +1,9 @@
-// sidePanel.js — the left column: a legend (crystal sites and solution ions, drawn with the same
-// sprites as the canvas) with live counts, and the hidden dev panel (type "dev").
+// sidePanel.js — the left column: live forward / reverse reaction rates, a legend (crystal sites and
+// solution ions, drawn with the same sprites as the canvas) with live counts, and the hidden dev panel
+// (type "dev").
 //
 //   const sp = buildSidePanel(el)
-//   sp.updateCounts({ ions, sites }) · sp.setDark(bool) · sp.toggleDev()
+//   sp.updateCounts({ ions, sites, rates }) · sp.setDark(bool) · sp.toggleDev()
 import { h } from './dom.js'
 import { SPECIES, SPECIES_ORDER, SITE_KINDS } from '../enamel/species.js'
 import { legendIcon } from '../enamel/drawEnamel.js'
@@ -22,6 +23,13 @@ export function buildSidePanel(panel) {
       h('span', { className: 'legend-text' }, h('b', {}, label), ' ', h('span', { className: 'dim' }, name)),
       nums[key])
   }
+  const rateRow = (glyph, label, name, key) => {
+    nums[key] = h('span', { className: 'legend-num' }, '—')
+    return h('div', { className: 'legend-row' },
+      h('div', { className: 'legend-icon rate-glyph' }, glyph),
+      h('span', { className: 'legend-text' }, h('b', {}, label), ' ', h('span', { className: 'dim' }, name)),
+      nums[key])
+  }
   const knob = (key, label, min, max, step, note) => {
     const val = h('span', { className: 'dev-val' }, fmtKnob(knobs[key]))
     return [
@@ -32,6 +40,7 @@ export function buildSidePanel(panel) {
   }
   const dev = h('div', { className: 'dev-box', hidden: true },
     h('div', { className: 'dev-title' }, '── Dev (type "dev" to hide) ──'),
+    knob('rateWindow', 'Rate average window (s)', 1, 59, 1, 'The forward / reverse rates are averaged over this many seconds of sim time. Longer → steadier, slower to respond.'),
     knob('capture', 'Capture distance (px)', 0, 15, 0.5, 'How close an ion must come to an open site of its kind to attach. Bigger → faster growth.'),
     knob('stick', 'Stick chance', 0, 1, 0.01, 'Chance an ion attaches, rolled once each time it arrives at an open site. Scales the growth rate; 0 turns growth off.'),
     knob('settle', 'Settle time (steps)', 0, 60, 1, 'How long an attaching ion takes to glide into its site, slowing as it arrives. Drawing only. 60 steps = 1 s.'),
@@ -48,17 +57,26 @@ export function buildSidePanel(panel) {
     knob('wall', 'Ion–crystal attraction', 0, 6, 0.1, 'Pull between an ion and the charged crystal sites at the surface (separate from ion–ion).'))
 
   panel.append(
+    h('div', {}, h('div', { className: 'panel-head' }, 'Reaction rate (ions / min)'),
+      rateRow('→', 'Forward', 'ions joining the crystal', 'rate:fwd'),
+      rateRow('←', 'Reverse', 'ions leaving the crystal', 'rate:rev'),
+      rateRow('Σ', 'Net', 'growth (+) or loss (−)', 'rate:net')),
     h('div', {}, h('div', { className: 'panel-head' }, 'Crystal (hydroxyapatite)'),
       SITE_ORDER.map(k => row(k, true, SITE_KINDS[k].label, SITE_KINDS[k].name, 'site:' + k))),
     h('div', {}, h('div', { className: 'panel-head' }, 'Solution'),
       SPECIES_ORDER.map(sp => row(sp, false, SPECIES[sp].label, SPECIES[sp].name, 'ion:' + sp)),
       row('HPO4', false, 'HPO₄²⁻', 'Hydrogen phosphate (can\'t build)', 'ion:HPO4'),
-      row('W', false, SPECIES.W.label, 'Water', 'ion:W'),
-      h('div', { className: 'panel-note' }, 'Ions travel in straight lines until they collide or a charge pulls / pushes them. An ion that reaches an empty crystal site of its kind, next to a filled one, can attach and grow the crystal. Surface ions also let go on their own, more easily the fewer bonds hold them. H⁺ that lands on a surface PO₄³⁻ or OH⁻ (yellow dot) turns it into HPO₄²⁻ or water, which holds its calcium weakly and soon falls away. In the solution, H⁺ turns OH⁻ into water and PO₄³⁻ into HPO₄²⁻, which cannot build until it lets the H⁺ go, so acid also starves growth. Both directions run all the time; the ion amounts set which one wins. Ions enter and leave at the right edge to hold the solution at the slider concentration, replacing ions that join the crystal. Water is everywhere but drawn only with Show water: it is what pulls ions off the crystal and shields charges.')),
+      row('W', false, SPECIES.W.label, 'Water', 'ion:W')),
     dev)
 
   return {
-    updateCounts({ ions, sites }) {
+    updateCounts({ ions, sites, rates }) {
+      if (rates) {
+        nums['rate:fwd'].textContent = Math.round(rates.fwd)
+        nums['rate:rev'].textContent = Math.round(rates.rev)
+        const net = Math.round(rates.net)
+        nums['rate:net'].textContent = net > 0 ? '+' + net : net < 0 ? '−' + -net : '0'
+      }
       for (const k of SITE_ORDER) nums['site:' + k].textContent = sites[k][0]
       for (const sp of SPECIES_ORDER) nums['ion:' + sp].textContent = ions[sp]
       nums['ion:HPO4'].textContent = ions.HPO4

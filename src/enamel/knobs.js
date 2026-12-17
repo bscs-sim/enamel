@@ -21,6 +21,7 @@ export const knobs = {
   water:        false, // on / off (dev panel)
   waterDensity: 0.35,  // fraction of the free solution area the molecules cover
   hydration:    1.0,   // pull between a water molecule and an ion, × |charge| (0 = water only jostles)
+  rateWindow:   15,    // s: moving-average window of the forward / reverse rate readouts (rates.js)
 }
 // Chance per step that an H bonded to a phosphate (HPO₄²⁻, on the surface or free) breaks off and goes
 // back into the solution. Logarithmic in knobs.hBond: 0.05 at 0 (mean hold ≈ 0.33 s) down to 5e-6 at 1

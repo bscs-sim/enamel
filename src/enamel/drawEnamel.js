@@ -79,10 +79,16 @@ export function drawParticle(ctx, key, isSite, x, y, rim, ang = Math.PI / 2) {
     ctx.stroke(); ctx.globalAlpha = a0
     return
   }
+  if (species === 'OH') {   // hydroxide: a small H on the O's upper-right corner, tucked behind it as in water
+    ctx.fillStyle = WATER_H
+    ctx.beginPath(); ctx.arc(x + OH_H.dx * d.r, y + OH_H.dy * d.r, d.r * 0.45, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+    ctx.fillStyle = d.color
+  }
   ctx.globalAlpha = a0 * 0.88
   ctx.beginPath(); ctx.arc(x, y, d.r, 0, Math.PI * 2); ctx.fill()
   ctx.globalAlpha = a0; ctx.stroke()
 }
+const OH_H = { dx: Math.cos(-Math.PI / 4) * 0.95, dy: Math.sin(-Math.PI / 4) * 0.95 }   // drawing only
 // Water: an O disc with two small H at ±52° about the dipole direction ang (O → H side).
 const WATER_H = '#f2f2f2', H_SPLAY = 52 * Math.PI / 180
 function drawWater(ctx, x, y, ang, d, rim) {
@@ -387,6 +393,7 @@ export function legendIcon(canvas, key, isSite, darkMode) {   // key 'HPO4': pho
   g.setTransform(dpr * k, 0, 0, dpr * k, 0, 0); g.clearRect(0, 0, size, size)
   g.lineWidth = 0.5
   const rim = THEME[darkMode ? 'dark' : 'light'].rim, c = size / (2 * k)
-  drawParticle(g, key === 'HPO4' ? 'PO4' : key, isSite, c, c, rim)
+  const o = key === 'OH' ? 1 : 0   // nudge OH⁻ down-left so its H fits in the icon
+  drawParticle(g, key === 'HPO4' ? 'PO4' : key, isSite, c - o, c + o, rim)
   if (key === 'HPO4') drawProton(g, c, c, -Math.PI / 4, SPECIES.PO4.r, rim)
 }
